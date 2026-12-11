@@ -43,7 +43,7 @@ The image is not on Docker Hub. Clone this repo on the server, then build it the
 
 ```bash
 cd /mnt/user/appdata
-git clone https://github.com/hir0pr0/unraid-container-dashboard.git
+git clone https://github.com/fitzf00l/unraid-container-dashboard.git
 cd unraid-container-dashboard
 docker build -t unraid-container-dashboard .
 
