@@ -43,6 +43,7 @@ export interface DashboardSettings {
   customUrls: Record<string, string>;
   customCategories: Record<string, string>;
   hiddenContainers: string[];
+  containerOrder: string[];
   useDemoData: boolean;
 }
 

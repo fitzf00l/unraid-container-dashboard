@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Search, X, LayoutGrid, List, ArrowUpDown } from 'lucide-react';
+import { Search, X, LayoutGrid, List, ArrowUpDown, Blocks, Pencil, Check } from 'lucide-react';
 
 interface FilterBarProps {
   searchQuery: string;
@@ -11,8 +11,10 @@ interface FilterBarProps {
   categories: { name: string; count: number }[];
   statusFilter: 'all' | 'running' | 'stopped';
   onStatusFilterChange: (status: 'all' | 'running' | 'stopped') => void;
-  viewMode: 'grid' | 'table';
-  onViewModeChange: (mode: 'grid' | 'table') => void;
+  viewMode: 'minimal' | 'grid' | 'table';
+  onViewModeChange: (mode: 'minimal' | 'grid' | 'table') => void;
+  editing: boolean;
+  onToggleEdit: () => void;
   sortBy: 'name' | 'status' | 'memory' | 'cpu' | 'category';
   onSortByChange: (sort: 'name' | 'status' | 'memory' | 'cpu' | 'category') => void;
   totalFiltered: number;
@@ -29,6 +31,8 @@ export function FilterBar({
   onStatusFilterChange,
   viewMode,
   onViewModeChange,
+  editing,
+  onToggleEdit,
   sortBy,
   onSortByChange,
   totalFiltered,
@@ -118,7 +122,23 @@ export function FilterBar({
             </button>
           </div>
 
+          {viewMode === 'minimal' && (
+            <button
+              type="button"
+              onClick={onToggleEdit}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                editing
+                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50'
+                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:text-cyan-200 hover:border-cyan-500/40'
+              }`}
+            >
+              {editing ? <Check className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+              <span>{editing ? 'Done' : 'Edit layout'}</span>
+            </button>
+          )}
+
           {/* Sort Selector */}
+          {viewMode !== 'minimal' && (
           <div className="flex items-center gap-1.5 bg-slate-900/80 border border-slate-800 rounded-xl px-2.5 py-1 text-xs text-slate-300">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
             <select
@@ -133,9 +153,19 @@ export function FilterBar({
               <option value="category" className="bg-slate-900 text-slate-200">Sort: Category</option>
             </select>
           </div>
+          )}
 
           {/* Grid vs Table Toggle */}
           <div className="flex items-center rounded-xl bg-slate-900/80 border border-slate-800 p-1 text-xs">
+            <button
+              onClick={() => onViewModeChange('minimal')}
+              className={`p-1.5 rounded-lg transition-all ${
+                viewMode === 'minimal' ? 'bg-slate-800 text-cyan-400' : 'text-slate-500 hover:text-slate-300'
+              }`}
+              title="Icons"
+            >
+              <Blocks className="w-4 h-4" />
+            </button>
             <button
               onClick={() => onViewModeChange('grid')}
               className={`p-1.5 rounded-lg transition-all ${

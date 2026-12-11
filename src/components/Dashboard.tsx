@@ -9,6 +9,7 @@ import { LogsModal } from './LogsModal';
 import { SettingsModal } from './SettingsModal';
 import { SetupGuideModal } from './SetupGuideModal';
 import { EditUrlModal } from './EditUrlModal';
+import { MinimalBoard } from './MinimalBoard';
 import { ContainerItem, DashboardSettings, ContainersApiResponse } from '@/types/container';
 import { AlertCircle, RefreshCw, Layers } from 'lucide-react';
 
@@ -19,6 +20,7 @@ const DEFAULT_SETTINGS: DashboardSettings = {
   customUrls: {},
   customCategories: {},
   hiddenContainers: [],
+  containerOrder: [],
   useDemoData: false,
 };
 
@@ -34,7 +36,8 @@ export function Dashboard() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'running' | 'stopped'>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'minimal' | 'grid' | 'table'>('minimal');
+  const [editingLayout, setEditingLayout] = useState(false);
   const [sortBy, setSortBy] = useState<'name' | 'status' | 'memory' | 'cpu' | 'category'>('name');
 
   // Auto-refresh timer states
@@ -53,10 +56,17 @@ export function Dashboard() {
     try {
       const savedSettings = localStorage.getItem('unraid_dashboard_settings');
       if (savedSettings) {
-        setSettings((prev) => ({ ...prev, ...JSON.parse(savedSettings) }));
+        const parsed = JSON.parse(savedSettings) as Partial<DashboardSettings>;
+        setSettings((prev) => ({
+          ...prev,
+          ...parsed,
+          hiddenContainers: parsed.hiddenContainers ?? [],
+          containerOrder: parsed.containerOrder ?? [],
+          customUrls: parsed.customUrls ?? {},
+        }));
       }
-      const savedViewMode = localStorage.getItem('unraid_dashboard_view_mode');
-      if (savedViewMode === 'grid' || savedViewMode === 'table') {
+      const savedViewMode = localStorage.getItem('unraid_dashboard_layout');
+      if (savedViewMode === 'minimal' || savedViewMode === 'grid' || savedViewMode === 'table') {
         setViewMode(savedViewMode);
       }
     } catch {
@@ -128,9 +138,62 @@ export function Dashboard() {
   };
 
   // View mode handler
-  const handleViewModeChange = (mode: 'grid' | 'table') => {
+  const handleViewModeChange = (mode: 'minimal' | 'grid' | 'table') => {
     setViewMode(mode);
-    localStorage.setItem('unraid_dashboard_view_mode', mode);
+    if (mode !== 'minimal') setEditingLayout(false);
+    localStorage.setItem('unraid_dashboard_layout', mode);
+  };
+
+  const persistLayout = (patch: Partial<DashboardSettings>) => {
+    handleSaveSettings({ ...settings, ...patch });
+  };
+
+  const orderedNames = (names: string[]) => {
+    const rank = new Map(settings.containerOrder.map((name, index) => [name, index]));
+    return [...names].sort((a, b) => {
+      const ai = rank.has(a) ? rank.get(a)! : Number.MAX_SAFE_INTEGER;
+      const bi = rank.has(b) ? rank.get(b)! : Number.MAX_SAFE_INTEGER;
+      if (ai !== bi) return ai - bi;
+      return a.localeCompare(b);
+    });
+  };
+
+  const handleReorder = (draggedName: string, targetName: string) => {
+    const visible = orderedNames(
+      containers
+        .filter((container) => !settings.hiddenContainers.includes(container.name))
+        .map((container) => container.name)
+    );
+    const nextVisible = visible.filter((name) => name !== draggedName);
+    const targetIndex = nextVisible.indexOf(targetName);
+    if (targetIndex < 0) return;
+    nextVisible.splice(targetIndex, 0, draggedName);
+
+    const hidden = settings.hiddenContainers.filter((name) => !nextVisible.includes(name));
+    const leftovers = settings.containerOrder.filter(
+      (name) => !nextVisible.includes(name) && !hidden.includes(name)
+    );
+    persistLayout({ containerOrder: [...nextVisible, ...leftovers, ...hidden] });
+  };
+
+  const handleRemoveShortcut = (name: string) => {
+    persistLayout({
+      hiddenContainers: settings.hiddenContainers.includes(name)
+        ? settings.hiddenContainers
+        : [...settings.hiddenContainers, name],
+    });
+  };
+
+  const handleRestoreShortcut = (name: string) => {
+    const visible = orderedNames(
+      containers
+        .filter((container) => !settings.hiddenContainers.includes(container.name))
+        .map((container) => container.name)
+    );
+    persistLayout({
+      hiddenContainers: settings.hiddenContainers.filter((entry) => entry !== name),
+      containerOrder: [...visible, name],
+    });
   };
 
   // Save custom container URL
@@ -161,9 +224,19 @@ export function Dashboard() {
   };
 
   // Calculate dynamic categories and counts
+  const visibleContainers = useMemo(
+    () => containers.filter((container) => !settings.hiddenContainers.includes(container.name)),
+    [containers, settings.hiddenContainers]
+  );
+
+  const hiddenShortcutContainers = useMemo(
+    () => containers.filter((container) => settings.hiddenContainers.includes(container.name)),
+    [containers, settings.hiddenContainers]
+  );
+
   const categoriesList = useMemo(() => {
     const map = new Map<string, number>();
-    containers.forEach((c) => {
+    visibleContainers.forEach((c) => {
       const cat = c.category || 'Other';
       map.set(cat, (map.get(cat) || 0) + 1);
     });
@@ -172,12 +245,12 @@ export function Dashboard() {
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
 
-    return [{ name: 'All', count: containers.length }, ...list];
-  }, [containers]);
+    return [{ name: 'All', count: visibleContainers.length }, ...list];
+  }, [visibleContainers]);
 
   // Filter & Sort containers
   const filteredContainers = useMemo(() => {
-    return containers
+    return visibleContainers
       .filter((c) => {
         // Status filter
         if (statusFilter === 'running' && c.state !== 'running') return false;
@@ -204,6 +277,13 @@ export function Dashboard() {
         return true;
       })
       .sort((a, b) => {
+        if (viewMode === 'minimal') {
+          const rank = new Map(settings.containerOrder.map((name, index) => [name, index]));
+          const ai = rank.has(a.name) ? rank.get(a.name)! : Number.MAX_SAFE_INTEGER;
+          const bi = rank.has(b.name) ? rank.get(b.name)! : Number.MAX_SAFE_INTEGER;
+          if (ai !== bi) return ai - bi;
+          return a.name.localeCompare(b.name);
+        }
         if (sortBy === 'name') {
           return a.name.localeCompare(b.name);
         }
@@ -226,7 +306,7 @@ export function Dashboard() {
         }
         return 0;
       });
-  }, [containers, statusFilter, selectedCategory, searchQuery, sortBy]);
+  }, [visibleContainers, statusFilter, selectedCategory, searchQuery, sortBy, viewMode, settings.containerOrder]);
 
   return (
     <div className="min-h-screen flex flex-col justify-between">
@@ -286,14 +366,16 @@ export function Dashboard() {
           onStatusFilterChange={setStatusFilter}
           viewMode={viewMode}
           onViewModeChange={handleViewModeChange}
+          editing={editingLayout}
+          onToggleEdit={() => setEditingLayout((current) => !current)}
           sortBy={sortBy}
           onSortByChange={setSortBy}
           totalFiltered={filteredContainers.length}
-          totalContainers={containers.length}
+          totalContainers={visibleContainers.length}
         />
 
         {/* Container Listings (Grid or Table) */}
-        {filteredContainers.length === 0 ? (
+        {filteredContainers.length === 0 && !(viewMode === 'minimal' && editingLayout && hiddenShortcutContainers.length > 0) ? (
           <div className="py-20 text-center glass-card rounded-2xl border border-slate-800/80 p-8 my-8">
             <div className="w-16 h-16 rounded-2xl bg-slate-900 mx-auto flex items-center justify-center border border-slate-800 text-slate-500 mb-4">
               <Layers className="w-8 h-8" />
@@ -315,6 +397,15 @@ export function Dashboard() {
               Reset Filters
             </button>
           </div>
+        ) : viewMode === 'minimal' ? (
+          <MinimalBoard
+            containers={filteredContainers}
+            hidden={hiddenShortcutContainers}
+            editing={editingLayout}
+            onReorder={handleReorder}
+            onRemove={handleRemoveShortcut}
+            onRestore={handleRestoreShortcut}
+          />
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             {filteredContainers.map((container) => (
