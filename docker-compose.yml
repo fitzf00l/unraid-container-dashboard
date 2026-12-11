@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  unraid-container-dashboard:
+    build: .
+    container_name: unraid-container-dashboard
+    restart: unless-stopped
+    ports:
+      - "8473:3000"
+    volumes:
+      # Mount Unraid's Docker socket read-only to monitor containers
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      # Set your Unraid Server IP or Hostname for WebUI links
+      - UNRAID_HOST=192.168.0.180
+      - NODE_ENV=production

@@ -1,0 +1,22 @@
+import { NextResponse } from 'next/server';
+import { dockerClient } from '@/lib/docker/docker-client';
+import os from 'os';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const ping = await dockerClient.ping();
+
+  return NextResponse.json({
+    docker: ping,
+    host: {
+      hostname: os.hostname(),
+      platform: os.platform(),
+      arch: os.arch(),
+      cpus: os.cpus().length,
+      totalMemGb: Math.round((os.totalmem() / (1024 * 1024 * 1024)) * 10) / 10,
+      freeMemGb: Math.round((os.freemem() / (1024 * 1024 * 1024)) * 10) / 10,
+    },
+    timestamp: Date.now(),
+  });
+}
