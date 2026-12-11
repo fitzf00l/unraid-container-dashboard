@@ -16,4 +16,4 @@ services:
       - NODE_ENV=production
     labels:
       - net.unraid.docker.webui=http://[IP]:[PORT:3000]/
-      - net.unraid.docker.icon=https://raw.githubusercontent.com/walkxcode/dashboard-icons/main/png/unraid.png
+      - net.unraid.docker.icon=https://raw.githubusercontent.com/fitzf00l/unraid-container-dashboard/main/public/harbor.png

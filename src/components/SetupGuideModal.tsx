@@ -30,6 +30,7 @@ docker build -t unraid-container-dashboard .
 docker run -d \\
   --name=unraid-container-dashboard \\
   --label net.unraid.docker.webui='http://[IP]:[PORT:3000]/' \\
+  --label net.unraid.docker.icon='https://raw.githubusercontent.com/fitzf00l/unraid-container-dashboard/main/public/harbor.png' \\
   -p 8473:3000 \\
   -v /var/run/docker.sock:/var/run/docker.sock:ro \\
   -e UNRAID_HOST=${unraidHost || '192.168.0.180'} \\

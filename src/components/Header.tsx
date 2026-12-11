@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { 
-  Server, 
   Activity, 
   Cpu, 
   HardDrive, 
@@ -87,9 +86,12 @@ export function Header({
         
         {/* Brand & Connection State */}
         <div className="flex items-center gap-4">
-          <div className="relative flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 via-orange-600/30 to-red-600/20 border border-orange-500/40 shadow-lg shadow-orange-500/10">
-            {/* Unraid style flame / server icon */}
-            <Server className="w-6 h-6 text-orange-400 animate-pulse-subtle" />
+          <div className="relative h-12 w-12">
+            <img
+              src="/harbor.png"
+              alt=""
+              className="h-12 w-12 rounded-xl shadow-lg shadow-orange-500/20"
+            />
             <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5">
               <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
               <span className={`relative inline-flex rounded-full h-3.5 w-3.5 border-2 border-[#080b11] ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
