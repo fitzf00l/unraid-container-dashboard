@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Server, 
   Activity, 
@@ -20,6 +20,8 @@ import { ContainerItem } from '@/types/container';
 
 interface HeaderProps {
   containers: ContainerItem[];
+  dashboardName: string;
+  onRename: (name: string) => void;
   unraidHost: string;
   source: 'socket' | 'tcp' | 'demo';
   connected: boolean;
@@ -35,6 +37,8 @@ interface HeaderProps {
 
 export function Header({
   containers,
+  dashboardName,
+  onRename,
   unraidHost,
   source,
   connected,
@@ -63,6 +67,19 @@ export function Header({
 
   const totalMemGb = (totalMemoryBytes / (1024 * 1024 * 1024)).toFixed(1);
   const roundedCpu = totalCpuPercent.toFixed(1);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(dashboardName);
+
+  useEffect(() => {
+    setNameDraft(dashboardName);
+  }, [dashboardName]);
+
+  const commitName = () => {
+    const next = nameDraft.trim() || 'Harbor';
+    setNameDraft(next);
+    setEditingName(false);
+    if (next !== dashboardName) onRename(next);
+  };
 
   return (
     <header className="w-full glass-panel border-b border-slate-800/80 px-4 sm:px-6 py-4 sticky top-0 z-30 transition-all">
@@ -81,12 +98,32 @@ export function Header({
 
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                UNRAID <span className="text-orange-500 font-extrabold">STATUS</span>
-              </h1>
-              <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800/80 text-cyan-400 border border-cyan-500/30">
-                Container Hub
-              </span>
+              {editingName ? (
+                <input
+                  autoFocus
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  onBlur={commitName}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') commitName();
+                    if (event.key === 'Escape') {
+                      setNameDraft(dashboardName);
+                      setEditingName(false);
+                    }
+                  }}
+                  aria-label="Dashboard name"
+                  className="w-40 bg-transparent text-xl font-bold tracking-tight text-white border-b border-orange-400/70 focus:outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingName(true)}
+                  title="Rename"
+                  className="text-xl font-bold tracking-tight text-white hover:text-orange-300"
+                >
+                  {dashboardName}
+                </button>
+              )}
             </div>
 
             {/* Connection Status Pill */}

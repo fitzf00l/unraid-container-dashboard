@@ -14,6 +14,7 @@ import { ContainerItem, DashboardSettings, ContainersApiResponse } from '@/types
 import { AlertCircle, RefreshCw, Layers } from 'lucide-react';
 
 const DEFAULT_SETTINGS: DashboardSettings = {
+  dashboardName: 'Harbor',
   unraidHost: '192.168.0.180',
   refreshInterval: 10,
   dockerHost: '/var/run/docker.sock',
@@ -51,6 +52,10 @@ export function Dashboard() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isSetupGuideOpen, setIsSetupGuideOpen] = useState<boolean>(false);
 
+  useEffect(() => {
+    document.title = settings.dashboardName || 'Harbor';
+  }, [settings.dashboardName]);
+
   // Load saved preferences from localStorage on mount
   useEffect(() => {
     try {
@@ -60,6 +65,7 @@ export function Dashboard() {
         setSettings((prev) => ({
           ...prev,
           ...parsed,
+          dashboardName: parsed.dashboardName?.trim() || prev.dashboardName,
           hiddenContainers: parsed.hiddenContainers ?? [],
           containerOrder: parsed.containerOrder ?? [],
           customUrls: parsed.customUrls ?? {},
@@ -313,6 +319,8 @@ export function Dashboard() {
       {/* Header */}
       <Header
         containers={containers}
+        dashboardName={settings.dashboardName}
+        onRename={(dashboardName) => persistLayout({ dashboardName })}
         unraidHost={settings.unraidHost}
         source={source}
         connected={connected}

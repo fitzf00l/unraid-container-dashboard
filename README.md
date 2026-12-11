@@ -1,4 +1,4 @@
-# 🚀 Unraid Container Dashboard
+# Harbor
 
 A cyberpunk glassmorphic homelab status dashboard and instant launcher for all your **Unraid Docker containers**.
 

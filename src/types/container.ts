@@ -37,6 +37,7 @@ export interface ContainerItem {
 }
 
 export interface DashboardSettings {
+  dashboardName: string;
   unraidHost: string;
   refreshInterval: number; // in seconds
   dockerHost: string;

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Unraid Container Dashboard | Live Homelab Status',
-  description: 'Cyberpunk glassmorphic status dashboard and launcher for Unraid Docker containers',
+  title: 'Harbor',
+  description: 'Icon launcher and status board for Unraid containers',
 };
 
 export default function RootLayout({
