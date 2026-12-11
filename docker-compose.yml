@@ -14,3 +14,6 @@ services:
       # Set your Unraid Server IP or Hostname for WebUI links
       - UNRAID_HOST=192.168.0.180
       - NODE_ENV=production
+    labels:
+      - net.unraid.docker.webui=http://[IP]:[PORT:3000]/
+      - net.unraid.docker.icon=https://raw.githubusercontent.com/walkxcode/dashboard-icons/main/png/unraid.png

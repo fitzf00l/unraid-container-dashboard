@@ -29,6 +29,7 @@ docker build -t unraid-container-dashboard .
 
 docker run -d \\
   --name=unraid-container-dashboard \\
+  --label net.unraid.docker.webui='http://[IP]:[PORT:3000]/' \\
   -p 8473:3000 \\
   -v /var/run/docker.sock:/var/run/docker.sock:ro \\
   -e UNRAID_HOST=${unraidHost || '192.168.0.180'} \\
@@ -47,6 +48,8 @@ docker run -d \\
     environment:
       - UNRAID_HOST=${unraidHost || '192.168.0.180'}
       - NODE_ENV=production
+    labels:
+      - net.unraid.docker.webui=http://[IP]:[PORT:3000]/
     restart: unless-stopped`;
 
   return (

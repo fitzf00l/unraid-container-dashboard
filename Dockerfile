@@ -36,7 +36,12 @@ COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
-# Note: In Unraid, mount /var/run/docker.sock to access container statuses
+# Unraid reads these labels to show the WebUI item in the Docker tab.
+# [PORT:3000] is the host port mapped to the container's port 3000.
+LABEL net.unraid.docker.webui="http://[IP]:[PORT:3000]/" \
+      net.unraid.docker.icon="https://raw.githubusercontent.com/walkxcode/dashboard-icons/main/png/unraid.png" \
+      description="Harbor, an icon launcher for Unraid containers"
+
 EXPOSE 3000
 
 CMD ["node", "server.js"]
